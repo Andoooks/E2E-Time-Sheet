@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot Logger - Pro Edition</title>
+    <style>
+        :root { --left-color: #0056b3; --right-color: #28a745; --bg: #f0f2f5; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        .header-info { display: flex; gap: 20px; margin-bottom: 20px; padding: 15px; background: #e9ecef; border-radius: 8px; align-items: flex-end; }
+        .header-info div { flex: 1; }
+
+        .dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .side-col { padding: 20px; border-radius: 10px; border-top: 6px solid #ccc; background: #fff; border: 1px solid #ddd; }
+        .left-side { border-top-color: var(--left-color); }
+        .right-side { border-top-color: var(--right-color); }
+        
+        label { display: block; font-weight: bold; font-size: 0.8em; margin-bottom: 5px; color: #555; text-transform: uppercase; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; margin-bottom: 10px; }
+        
+        .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .time-box { background: #f8f9fa; padding: 10px; border-radius: 5px; border: 1px solid #eee; }
+        
+        button { cursor: pointer; border: none; border-radius: 4px; font-weight: bold; transition: 0.2s; padding: 10px; }
+        .btn-now { background: #6c757d; color: white; font-size: 10px; margin-top: 5px; width: 100%; }
+        .btn-add { width: 100%; margin: 10px 0; background: #333; color: white; height: 45px; }
+        .btn-reset-tr { background: #e9ecef; color: #333; font-size: 0.7em; margin-bottom: 10px; width: 100%; border: 1px solid #ccc; }
+
+        .live-feed { margin-top: 10px; height: 180px; overflow-y: auto; background: #fafafa; border: 1px inset #eee; padding: 10px; border-radius: 5px; font-size: 0.85em; }
+        .data-card { background: white; border: 1px solid #ddd; padding: 8px; margin-bottom: 8px; border-radius: 4px; border-left: 4px solid #333; }
+        
+        .actions { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .btn-summary { background: #17a2b8; color: white; height: 60px; font-size: 1.2em; }
+        .btn-crew-swap { background: #212529; color: white; height: 60px; font-size: 1.2em; }
+        
+        #summaryDisplay { margin-top: 25px; white-space: pre-wrap; background: #fff; color: #333; padding: 30px; border: 3px solid #333; border-radius: 8px; display: none; font-family: 'Courier New', monospace; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-info">
+        <div><label>Robot ID</label><select id="robotId"><option>Ares-59</option><option>Ares-54</option><option>Ares-53</option><option>Ares-53</option><option>Ares-60</option><option>Ares-55</option></select></div>
+        <div><label>Date</label><input type="date" id="opDate"></div>
+        <div><label>Cycle Start Time</label><input type="time" id="cycleStartTime" value="11:30"></div>
+    </div>
+
+    <div class="dashboard">
+        <div class="side-col left-side">
+            <h3 style="color:var(--left-color)">LEFT SIDE</h3>
+            <label>Operator Name</label>
+            <input type="text" id="pName-left" placeholder="Current Pilot...">
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+                <select id="tong-left"></select>
+                <select id="trunk-left"></select>
+            </div>
+           
+            
+            <div class="time-grid">
+                <div class="time-box"><label>Start</label><input type="time" id="start-left"><button class="btn-now" onclick="setTime('start-left')">NOW</button></div>
+                <div class="time-box"><label>End</label><input type="time" id="end-left"><button class="btn-now" onclick="setTime('end-left')">NOW</button></div>
+            </div>
+            
+            <input type="text" id="maint-left" placeholder="Maintenance/Notes (Optional)">
+            <button class="btn-add" onclick="addEntry('left')">SAVE ENTRY</button>
+            <div id="feed-left" class="live-feed"></div>
+        </div>
+
+        <div class="side-col right-side">
+            <h3 style="color:var(--right-color)">RIGHT SIDE</h3>
+            <label>Operator Name</label>
+            <input type="text" id="pName-right" placeholder="Current Pilot...">
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+                <select id="tong-right"></select>
+                <select id="trunk-right"></select>
+            </div>
+      
+            
+            <div class="time-grid">
+                <div class="time-box"><label>Start</label><input type="time" id="start-right"><button class="btn-now" onclick="setTime('start-right')">NOW</button></div>
+                <div class="time-box"><label>End</label><input type="time" id="end-right"><button class="btn-now" onclick="setTime('end-right')">NOW</button></div>
+            </div>
+
+            <input type="text" id="maint-right" placeholder="Maintenance/Notes (Optional)">
+            <button class="btn-add" onclick="addEntry('right')">SAVE ENTRY</button>
+            <div id="feed-right" class="live-feed"></div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="btn-crew-swap" onclick="swapCrew()">🆕 NEXT OPERATOR (CLEAR NAMES)</button>
+        <button class="btn-summary" onclick="showSummary()">📊 FINAL SUMMARY</button>
+    </div>
+
+    <div id="summaryDisplay"></div>
+</div>
+
+<script>
+    // Initial Date setup
+    function updateDateInput() {
+        document.getElementById('opDate').valueAsDate = new Date();
+    }
+    updateDateInput();
+
+    const suffixes = ["st", "nd", "rd", "th", "th", "th", "th", "th", "th"];
+
+    function setupDropdowns(side) {
+        const tong = document.getElementById(`tong-${side}`);
+        const trunk = document.getElementById(`trunk-${side}`);
+        for(let i=1; i<=9; i++) {
+            tong.options.add(new Option(i + suffixes[i-1] + " Tong", i));
+            trunk.options.add(new Option(i + suffixes[i-1] + " Trunk", i));
+        }
+    }
+    setupDropdowns('left'); setupDropdowns('right');
+
+    let masterDatabase = { left: [], right: [] };
+
+    function setTime(id) { document.getElementById(id).value = new Date().toTimeString().slice(0,5); }
+
+    function formatAMPM(t24) {
+        if(!t24) return "";
+        let [h, m] = t24.split(':');
+        let am = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${m} ${am}`;
+    }
+
+    function calculateDuration(startTime24, endTime24) {
+        let start = new Date(0,0,0, ...startTime24.split(':'));
+        let end = new Date(0,0,0, ...endTime24.split(':'));
+        if (end < start) end.setDate(end.getDate() + 1);
+        let diff = end - start;
+        let hh = Math.floor(diff/3600000);
+        let mm = Math.floor((diff%3600000)/60000);
+        return `${hh}:${mm.toString().padStart(2, '0')}:00`;
+    }
+
+    function addEntry(side) {
+        // Automatically ensure date is current if shift crosses midnight
+        updateDateInput();
+
+        const p = document.getElementById(`pName-${side}`).value.trim();
+        const s = document.getElementById(`start-${side}`).value;
+        const e = document.getElementById(`end-${side}`).value;
+        const tngB = document.getElementById(`tong-${side}`);
+        const trkB = document.getElementById(`trunk-${side}`);
+        const tLabel = tngB.options[tngB.selectedIndex].text;
+        const maint = document.getElementById(`maint-${side}`).value;
+
+        if(!p || !s || !e) return alert("Missing Pilot Name or Times!");
+
+        let existing = masterDatabase[side].find(item => item.tongLabel === tLabel);
+
+        if (existing) {
+            existing.endAMPM = formatAMPM(e);
+            existing.rawEnd = e;
+            existing.duration = calculateDuration(existing.rawStart, e);
+            if(maint) existing.maint += (existing.maint ? " | " : "") + maint;
+            existing.pilotStats[p] = (existing.pilotStats[p] || 0) + 1;
+        } else {
+            let stats = {}; stats[p] = 1;
+            masterDatabase[side].push({
+                tongLabel: tLabel, rawStart: s, endAMPM: formatAMPM(e),
+                rawEnd: e, duration: calculateDuration(s, e),
+                pilotStats: stats, maint: maint
+            });
+        }
+
+        renderFeeds(side);
+        document.getElementById(`start-${side}`).value = e; 
+        
+        // Auto-Rollover Logic
+        if(trkB.selectedIndex < 8) {
+            trkB.selectedIndex++;
+        } else {
+            if(tngB.selectedIndex < 8) {
+                tngB.selectedIndex++;
+                trkB.selectedIndex = 0;
+                alert(`Rolled over to ${tngB.options[tngB.selectedIndex].text}`);
+            }
+        }
+    }
+
+    function renderFeeds(side) {
+        const feed = document.getElementById(`feed-${side}`);
+        feed.innerHTML = "";
+        [...masterDatabase[side]].reverse().forEach(data => {
+            const card = document.createElement('div');
+            card.className = 'data-card';
+            let pSum = Object.entries(data.pilotStats).map(([n, c]) => `${n} (${c})`).join(', ');
+            card.innerHTML = `<b>${data.tongLabel}</b><br>Pilots: ${pSum}<br>End: ${data.endAMPM}`;
+            feed.appendChild(card);
+        });
+    }
+
+    function swapCrew() {
+        document.getElementById('pName-left').value = "";
+        document.getElementById('pName-right').value = "";
+        document.getElementById('maint-left').value = "";
+        document.getElementById('maint-right').value = "";
+    }
+
+    function showSummary() {
+        const robotId = document.getElementById('robotId').value;
+        const logDate = document.getElementById('opDate').value;
+        const cStart = formatAMPM(document.getElementById('cycleStartTime').value);
+        
+        let report = `ROBOT ID: ${robotId} | DATE: ${logDate}\n`;
+        report += `Note: This cycle started at ${cStart}\n\n`;
+
+        ['left', 'right'].forEach(side => {
+            report += `${side.toUpperCase()} SIDE:\n`;
+            masterDatabase[side].forEach(item => {
+                let pStrs = Object.entries(item.pilotStats).map(([n, c]) => `${n} (${c} trunk${c > 1 ? 's' : ''} done)`);
+                report += `${item.tongLabel}:\nEnd: ${item.endAMPM}\nOverall Time: ${item.duration}\nPilots: ${pStrs.join(', ')}\n`;
+                if(item.maint) report += `Maintenance: ${item.maint}\n`;
+                report += `\n`;
+            });
+            report += `========================================\n\n`;
+        });
+
+        const disp = document.getElementById('summaryDisplay');
+        disp.innerText = report;
+        disp.style.display = 'block';
+        disp.scrollIntoView({ behavior: 'smooth' });
+        navigator.clipboard.writeText(report);
+    }
+</script>
+</body>
+</html>
